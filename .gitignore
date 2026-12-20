@@ -1,0 +1,10 @@
+# Arquivos que o Git deve ignorar (não vão para o GitHub)
+
+# Lixo que o macOS cria sozinho nas pastas
+.DS_Store
+
+# Configurações pessoais do editor
+.vscode/
+
+# Arquivos .zip gerados para enviar ao itch.io
+*.zip
