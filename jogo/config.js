@@ -7,7 +7,7 @@
 const CONFIG = {
   // ---------- JOGADOR ----------
   vidaDoJogador: 100,
-  velocidadeDoJogador: 230,          // pixels por segundo, andando para os lados
+  velocidadeDoJogador: 276,          // pixels por segundo, andando para os lados
   velocidadeDeProfundidade: 150,     // pixels por segundo, andando para cima/baixo (fundo/frente)
   forcaDoPulo: 560,                  // quanto maior, mais alto o pulo
   gravidade: 1600,                   // quanto maior, mais rápido cai
