@@ -42,4 +42,38 @@ const CONFIG = {
     { posicao: 2100, inimigos: 4 },
     { posicao: 2800, inimigos: 5 },
   ],
+
+  // ---------- CENÁRIO ----------
+  // Qual fundo o jogo usa: 'montanhas' ou 'cidade'.
+  // Durante o jogo, a tecla C troca de um para o outro (só para comparar).
+  cenarioAtual: 'montanhas',
+
+  // Cores em código "hex" (#RRGGBB). Para escolher uma cor e ver o código,
+  // pesquise "color picker" no Google. Troque, salve e recarregue o jogo.
+  coresDasMontanhas: {
+    ceuTopo: '#3f74b8',          // céu lá em cima
+    ceuBase: '#cfe7ef',          // céu perto do horizonte
+    sol: '#fff4c9',
+    nuvens: '#ffffff',
+    montanhasLonge: '#93a8c9',   // montanhas do fundo (azuladas pela distância)
+    neve: '#f2f6fb',             // pico nevado das montanhas do fundo
+    montanhasMeio: '#5e7f8f',
+    morrosPerto: '#4b7a4f',      // morros verdes mais perto
+    pinheiros: '#2d5537',
+    faixaDeTras: '#7a9a4c',      // grama entre o fundo e a estrada
+    bordaDaRua: '#56702f',       // risco escuro na beira da estrada
+    rua: '#4b4a4f',              // asfalto onde os personagens andam
+    faixasDaRua: '#e6dfb0',      // listras pintadas no meio da rua
+  },
+  coresDaCidade: {
+    ceuTopo: '#2b1d4a',          // céu de fim de tarde, lá em cima
+    ceuBase: '#f2865e',          // céu perto do horizonte
+    predioA: '#3b2f5c',          // os prédios alternam entre estas duas cores
+    predioB: '#33284f',
+    janelas: '#ffd56b',
+    faixaDeTras: '#8a7f8e',      // calçada
+    bordaDaRua: '#6d6371',       // meio-fio
+    rua: '#45434f',
+    faixasDaRua: '#d9d2a6',
+  },
 };

@@ -36,6 +36,8 @@ const apertou = (...codigos) => codigos.some((c) => apertadas[c]);
 //  ESTADO DO JOGO
 // ---------------------------------------------------------------------
 let jogador, inimigos, cameraX, proximaOnda, ondaAtiva, tempoDoAvisoVai, situacao, tempoTotal, tempoDaSituacao;
+let cenario = C.cenarioAtual;  // 'montanhas' ou 'cidade' (a tecla C troca)
+let tempoDoAvisoDeCenario = 0; // mostra o nome do cenário por um tempinho depois de trocar
 
 function criarLutador(x, y, vida) {
   return {
@@ -332,6 +334,13 @@ function atualizar(dt) {
   tempoTotal += dt;
   tempoDaSituacao += dt;
 
+  // tecla C: troca o cenário (só para comparar durante o teste)
+  if (apertou('KeyC')) {
+    cenario = cenario === 'montanhas' ? 'cidade' : 'montanhas';
+    tempoDoAvisoDeCenario = 1.5;
+  }
+  tempoDoAvisoDeCenario = Math.max(0, tempoDoAvisoDeCenario - dt);
+
   if (situacao !== 'jogando') {
     if (tempoDaSituacao > 0.8 && apertou('Enter', 'KeyR')) reiniciar();
     // os personagens continuam caindo/voando mesmo depois do fim
@@ -360,40 +369,150 @@ function numeroFixo(i) { // "aleatório" que é sempre igual para o mesmo i
   return s - Math.floor(s);
 }
 
-function desenharCenario() {
-  // céu de fim de tarde
-  const ceu = ctx.createLinearGradient(0, 0, 0, 300);
-  ceu.addColorStop(0, '#2b1d4a');
-  ceu.addColorStop(1, '#f2865e');
-  ctx.fillStyle = ceu;
-  ctx.fillRect(0, 0, LARGURA, 300);
+const HORIZONTE = 300; // onde o fundo encontra o chão
 
+// céu em degradê (vale para os dois cenários)
+function desenharCeu(cores) {
+  const ceu = ctx.createLinearGradient(0, 0, 0, HORIZONTE);
+  ceu.addColorStop(0, cores.ceuTopo);
+  ceu.addColorStop(1, cores.ceuBase);
+  ctx.fillStyle = ceu;
+  ctx.fillRect(0, 0, LARGURA, HORIZONTE);
+}
+
+// ----- cenário "cidade": prédios ao entardecer -----
+function desenharFundoDaCidade(cores) {
   // prédios ao fundo (andam mais devagar: parallax)
   const desloc = cameraX * 0.4;
   const primeiro = Math.floor(desloc / 150) - 1;
   for (let i = primeiro; i < primeiro + 9; i++) {
     const x = i * 150 - desloc;
     const altura = 110 + Math.floor(numeroFixo(i) * 5) * 30;
-    ctx.fillStyle = numeroFixo(i + 50) > 0.5 ? '#3b2f5c' : '#33284f';
-    ctx.fillRect(x, 300 - altura, 130, altura);
-    ctx.fillStyle = '#ffd56b';
-    for (let jy = 300 - altura + 15; jy < 285; jy += 28) {
+    ctx.fillStyle = numeroFixo(i + 50) > 0.5 ? cores.predioA : cores.predioB;
+    ctx.fillRect(x, HORIZONTE - altura, 130, altura);
+    ctx.fillStyle = cores.janelas;
+    for (let jy = HORIZONTE - altura + 15; jy < 285; jy += 28) {
       for (let jx = x + 14; jx < x + 120; jx += 28) {
         if (numeroFixo(jx * 3.1 + jy + i) > 0.45) ctx.fillRect(jx, jy, 12, 14);
       }
     }
   }
+}
 
-  // calçada e rua
-  ctx.fillStyle = '#8a7f8e';
+// ----- cenário "montanhas" -----
+// Altura de uma cadeia de montanhas no ponto x (de 0 a 1, 1 = pico).
+// "1 - |seno|" faz pontas afiadas; somar ondas de tamanhos diferentes
+// dá um contorno "natural" que nunca se repete.
+function contornoDaMontanha(x, semente) {
+  const pico = (largura, s) => 1 - Math.abs(Math.sin(x * largura + s));
+  return pico(0.0045, semente) * 0.6 +
+         pico(0.012, semente * 2.3) * 0.28 +
+         pico(0.035, semente * 3.7) * 0.12;
+}
+
+// Contorno suave (de -1 a 1), para os morros verdes.
+function contornoDoMorro(x, semente) {
+  return Math.sin(x * 0.004 + semente) * 0.5 +
+         Math.sin(x * 0.011 + semente * 2.3) * 0.3 +
+         Math.sin(x * 0.029 + semente * 3.7) * 0.2;
+}
+
+// Desenha uma camada de montanhas. "parallax" = quanto ela anda com a câmera
+// (0 = parada, 1 = junto com a rua). Quanto mais longe, menor o número.
+function desenharCamadaDeMontanhas(parallax, alturaBase, variacao, semente, cor, contorno = contornoDaMontanha) {
+  const desloc = cameraX * parallax;
+  ctx.beginPath();
+  ctx.moveTo(0, HORIZONTE);
+  for (let x = 0; x <= LARGURA; x += 6) {
+    ctx.lineTo(x, HORIZONTE - alturaBase - variacao * contorno(x + desloc, semente));
+  }
+  ctx.lineTo(LARGURA, HORIZONTE);
+  ctx.closePath();
+  ctx.fillStyle = cor;
+  ctx.fill();
+}
+
+function desenharFundoDasMontanhas(cores) {
+  // sol (quase parado, está muito longe)
+  ctx.fillStyle = cores.sol;
+  ctx.beginPath();
+  ctx.arc(720 - cameraX * 0.02, 90, 34, 0, Math.PI * 2);
+  ctx.fill();
+
+  // nuvens: grupos de bolinhas que passam devagar
+  ctx.fillStyle = cores.nuvens;
+  ctx.globalAlpha = 0.8;
+  const deslocNuvens = cameraX * 0.08;
+  for (let i = Math.floor(deslocNuvens / 260) - 1; i < Math.floor(deslocNuvens / 260) + 5; i++) {
+    const nx = i * 260 - deslocNuvens + numeroFixo(i) * 80;
+    const ny = 40 + numeroFixo(i + 7) * 70;
+    for (let b = 0; b < 4; b++) {
+      ctx.beginPath();
+      ctx.ellipse(nx + b * 22, ny - (b % 2) * 8, 22, 14, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+  ctx.globalAlpha = 1;
+
+  // montanhas do fundo, com neve no topo
+  const parallaxLonge = 0.1;
+  ctx.save();
+  desenharCamadaDeMontanhas(parallaxLonge, 60, 200, 1, cores.montanhasLonge);
+  ctx.clip(); // daqui em diante só pinta "dentro" das montanhas
+  // a neve cobre tudo acima de uma linha meio irregular
+  const deslocNeve = cameraX * parallaxLonge;
+  ctx.fillStyle = cores.neve;
+  ctx.beginPath();
+  ctx.moveTo(0, 0);
+  for (let x = 0; x <= LARGURA; x += 12) {
+    const mundoX = x + deslocNeve;
+    ctx.lineTo(x, 135 + Math.sin(mundoX * 0.05) * 6 + numeroFixo(Math.floor(mundoX / 12)) * 10);
+  }
+  ctx.lineTo(LARGURA, 0);
+  ctx.closePath();
+  ctx.fill();
+  ctx.restore();
+
+  // montanhas do meio
+  desenharCamadaDeMontanhas(0.22, 30, 120, 4, cores.montanhasMeio);
+
+  // morros verdes perto, com pinheiros no topo
+  const parallaxDosMorros = 0.4;
+  desenharCamadaDeMontanhas(parallaxDosMorros, 35, 22, 9, cores.morrosPerto, contornoDoMorro);
+  ctx.fillStyle = cores.pinheiros;
+  const desloc = cameraX * parallaxDosMorros;
+  for (let i = Math.floor(desloc / 34) - 1; i < Math.floor(desloc / 34) + 31; i++) {
+    if (numeroFixo(i + 300) < 0.35) continue; // pula alguns: falhas no bosque
+    const px = i * 34 - desloc;
+    const chao = HORIZONTE - 35 - 22 * contornoDoMorro(px + desloc, 9) + 4;
+    const altura = 26 + numeroFixo(i + 600) * 22;
+    ctx.beginPath();
+    ctx.moveTo(px, chao - altura);
+    ctx.lineTo(px - 9, chao);
+    ctx.lineTo(px + 9, chao);
+    ctx.closePath();
+    ctx.fill();
+  }
+}
+
+function desenharCenario() {
+  const montanhas = cenario === 'montanhas';
+  const cores = montanhas ? C.coresDasMontanhas : C.coresDaCidade;
+
+  desenharCeu(cores);
+  if (montanhas) desenharFundoDasMontanhas(cores);
+  else desenharFundoDaCidade(cores);
+
+  // faixa entre o fundo e a rua (calçada ou grama) e a rua
+  ctx.fillStyle = cores.faixaDeTras;
   ctx.fillRect(0, 290, LARGURA, CHAO_TOPO - 290);
-  ctx.fillStyle = '#6d6371';
+  ctx.fillStyle = cores.bordaDaRua;
   ctx.fillRect(0, CHAO_TOPO - 6, LARGURA, 6);
-  ctx.fillStyle = '#45434f';
+  ctx.fillStyle = cores.rua;
   ctx.fillRect(0, CHAO_TOPO, LARGURA, ALTURA - CHAO_TOPO);
 
   // faixas da rua (andam junto com a câmera)
-  ctx.fillStyle = '#d9d2a6';
+  ctx.fillStyle = cores.faixasDaRua;
   const meio = (CHAO_TOPO + CHAO_BASE) / 2 + 10;
   for (let x = -(cameraX % 120); x < LARGURA; x += 120) ctx.fillRect(x, meio, 60, 5);
 
@@ -507,11 +626,21 @@ function desenharInterface() {
   // dica de controles nos primeiros segundos
   if (tempoTotal < 10 && situacao === 'jogando') {
     ctx.fillStyle = 'rgba(0,0,0,0.55)';
-    ctx.fillRect(LARGURA / 2 - 260, ALTURA - 44, 520, 30);
+    ctx.fillRect(LARGURA / 2 - 320, ALTURA - 44, 640, 30);
     ctx.fillStyle = '#fff';
     ctx.font = '16px sans-serif';
     ctx.textAlign = 'center';
-    ctx.fillText('Setas/WASD: andar   ·   J: soco (aperte 3x = combo)   ·   K: pulo', LARGURA / 2, ALTURA - 23);
+    ctx.fillText('Setas/WASD: andar   ·   J: soco (aperte 3x = combo)   ·   K: pulo   ·   C: troca cenário', LARGURA / 2, ALTURA - 23);
+  }
+
+  // nome do cenário logo depois de apertar C
+  if (tempoDoAvisoDeCenario > 0) {
+    ctx.fillStyle = 'rgba(0,0,0,0.55)';
+    ctx.fillRect(LARGURA / 2 - 130, 16, 260, 34);
+    ctx.fillStyle = '#fff';
+    ctx.font = 'bold 18px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('Cenário: ' + cenario, LARGURA / 2, 39);
   }
 
   // "VAI →" piscando
