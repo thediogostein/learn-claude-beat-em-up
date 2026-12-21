@@ -62,7 +62,7 @@ const CONFIG = {
     pinheiros: '#2d5537',
     faixaDeTras: '#7a9a4c',      // grama entre o fundo e a estrada
     bordaDaRua: '#56702f',       // risco escuro na beira da estrada
-    rua: '#4b4a4f',              // asfalto onde os personagens andam
+    rua: '#3a2350',              // chão onde os personagens andam (roxo escuro)
     faixasDaRua: '#e6dfb0',      // listras pintadas no meio da rua
   },
   coresDaCidade: {
@@ -73,7 +73,7 @@ const CONFIG = {
     janelas: '#ffd56b',
     faixaDeTras: '#8a7f8e',      // calçada
     bordaDaRua: '#6d6371',       // meio-fio
-    rua: '#45434f',
+    rua: '#3a2350',              // chão onde os personagens andam (roxo escuro)
     faixasDaRua: '#d9d2a6',
   },
 };
